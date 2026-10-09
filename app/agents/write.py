@@ -74,3 +74,76 @@ Requirements:
             raise ValueError("LLM returned an incomplete draft")
 
         return {"draft": draft}
+
+    async def revise(self, state: ResearchState) -> dict:
+        if state.draft is None:
+            raise ValueError("Cannot revise without an existing draft")
+
+        if state.verification is None:
+            raise ValueError("Cannot revise without verification feedback")
+
+        evidence_sections = []
+        for result in state.search_results:
+            evidence_sections.append(
+                f"[{result.id}]\n"
+                f"Title: {result.title}\n"
+                f"Source: {result.source_domain}\n"
+                f"URL: {result.url}\n"
+                f"Content:\n{result.content}"
+            )
+
+        evidence = "\n\n".join(evidence_sections)
+
+        issues = "\n".join(
+            f"- [{issue.category}] {issue.description} "
+            f"(Sources: {', '.join(issue.source_ids) or 'none'})"
+            for issue in state.verification.issues
+        )
+
+        prompt = f"""
+    You are revising a research report after a verification failure.
+
+    Research question:
+    {state.query}
+
+    Current draft:
+    {state.draft.text}
+
+    Verification feedback:
+    {state.verification.feedback}
+
+    Verification issues:
+    {issues}
+
+    Retrieved source evidence:
+    {evidence}
+
+    Revise the report to address every verification issue.
+
+    Requirements:
+    - Treat retrieved source evidence as the authority for factual claims.
+    - Remove claims that are unsupported or contradicted by the evidence.
+    - Do not invent facts, sources, URLs, or citations.
+    - Cite substantive factual claims using valid source IDs, such as [S1].
+    - Use only source IDs present in the retrieved evidence.
+    - Preserve uncertainty and avoid overstatement.
+    - Retain useful, supported content from the original draft.
+    - Return only the revised report text.
+    """.strip()
+
+        response = await self.llm_service.generate(prompt)
+        revised_draft = Draft(text=response.strip())
+
+        if not revised_draft.text:
+            raise ValueError("LLM returned an empty revised draft")
+
+        if revised_draft.text.lower() == "user safety: safe":
+            raise ValueError("LLM returned a safety message instead of a revised draft")
+
+        if len(revised_draft.text.split()) < 30:
+            raise ValueError("LLM returned an incomplete revised draft")
+
+        return {
+            "draft": revised_draft,
+            "revision_attempts": state.revision_attempts + 1,
+        }
