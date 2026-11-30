@@ -121,12 +121,19 @@ Requirements:
     Revise the report to address every verification issue.
 
     Requirements:
-    - Treat retrieved source evidence as the authority for factual claims.
-    - Remove claims that are unsupported or contradicted by the evidence.
-    - Do not invent facts, sources, URLs, or citations.
-    - Cite substantive factual claims using valid source IDs, such as [S1].
+    - Treat every verification issue as a mandatory correction.
+    - Address each issue individually; do not merely paraphrase the feedback.
+    - If a citation is incorrect, remove it or replace it with a source
+    that directly supports the claim.
+    - Remove unsupported claims rather than adding speculative explanations.
+    - Do not introduce new factual claims while correcting existing ones.
+    - Do not classify sources as peer-reviewed, industry reports, or other
+    categories unless the retrieved evidence supports that classification.
+    - Do not make broad claims about the completeness, scope, or quality
+    of the evidence unless directly supported.
+    - If the evidence does not establish a claim, omit it or state the
+    limitation narrowly and accurately.
     - Use only source IDs present in the retrieved evidence.
-    - Preserve uncertainty and avoid overstatement.
     - Retain useful, supported content from the original draft.
     - Return only the revised report text.
     """.strip()

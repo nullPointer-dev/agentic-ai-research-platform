@@ -1,65 +1,131 @@
+import logging
 from langgraph.graph import END, START, StateGraph
 from app.agents.search import SearchAgent
-from app.agents.write import WriteAgent
-from app.models.research import ResearchState
-from app.services.search import SearchService
 from app.agents.summarize import SummarizeAgent
 from app.agents.verify import VerifyAgent
+from app.agents.write import WriteAgent
 from app.llm import LLMService
-import logging
+from app.models.research import ResearchState
+from app.services.search import SearchService
 
 logger = logging.getLogger(__name__)
 
+MAX_REVISIONS = 2
 
 
 def build_research_graph(
-        search_agent: SearchAgent, 
-        summarize_agent: SummarizeAgent, 
-        write_agent: WriteAgent,
-        verify_agent: VerifyAgent
+    search_agent: SearchAgent,
+    summarize_agent: SummarizeAgent,
+    write_agent: WriteAgent,
+    verify_agent: VerifyAgent,
 ):
     builder = StateGraph(ResearchState)
 
     async def search_node(state: ResearchState) -> dict:
-        logger.info(f"Running search node with query: {state.query}")
+        logger.info("Running search node: query=%s", state.query)
         result = await search_agent.run(state)
-        logger.info(f"Search node completed with {len(result['search_results'])} results.")
+        logger.info(
+            "Search completed: results=%d",
+            len(result["search_results"]),
+        )
         return result
 
-
     async def summarize_node(state: ResearchState) -> dict:
-        logger.info(f"Running summarize node with {len(state.search_results)} search results.")
+        logger.info(
+            "Running summarize node: results=%d",
+            len(state.search_results),
+        )
         result = await summarize_agent.run(state)
-        logger.info(f"Summarize node completed with summary: {result['summary'].text}...")
+        logger.info("Summarize node completed")
         return result
 
     async def write_node(state: ResearchState) -> dict:
-        logger.info(f"Running write node with summary: {state.summary.text}...")
+        logger.info("Running write node")
         result = await write_agent.run(state)
-        logger.info(f"Write node completed with draft: {result['draft'].text}...")
+        logger.info("Write node completed")
         return result
 
     async def verify_node(state: ResearchState) -> dict:
-        logger.info(f"Running verify node with draft: {state.draft.text}...")
+        logger.info(
+            "Running verify node: revision_attempts=%d",
+            state.revision_attempts,
+        )
         result = await verify_agent.run(state)
-        logger.info(f"Verify node completed with verification passed:\n {result['verification'].model_dump_json(indent=2)}.")
+        verification = result["verification"]
+
+        logger.info(
+            "Verification completed: passed=%s, issues=%d",
+            verification.passed,
+            len(verification.issues),
+        )
         return result
+
+    async def revise_node(state: ResearchState) -> dict:
+        logger.info(
+            "Running revise node: attempt=%d",
+            state.revision_attempts + 1,
+        )
+        result = await write_agent.revise(state)
+        logger.info("Revision completed")
+        return result
+
+    def route_after_verify(state: ResearchState) -> str:
+        if state.verification is None:
+            raise ValueError("Verification result is missing")
+
+        verification = state.verification
+
+        if verification.passed:
+            logger.info(
+                "Research pipeline completed: passed=true revisions=%d issues=%d",
+                state.revision_attempts,
+                len(verification.issues),
+            )
+            return "end"
+
+        if state.revision_attempts < MAX_REVISIONS:
+            logger.info(
+                "Research verification failed: revisions=%d issues=%d; retrying",
+                state.revision_attempts,
+                len(verification.issues),
+            )
+            return "revise"
+
+        logger.warning(
+            "Research pipeline exhausted revisions: passed=false "
+            "revisions=%d issues=%d",
+            state.revision_attempts,
+            len(verification.issues),
+        )
+        return "end"
 
     builder.add_node("search", search_node)
     builder.add_node("summarize", summarize_node)
     builder.add_node("write", write_node)
     builder.add_node("verify", verify_node)
+    builder.add_node("revise", revise_node)
     builder.add_edge(START, "search")
     builder.add_edge("search", "summarize")
     builder.add_edge("summarize", "write")
     builder.add_edge("write", "verify")
-    builder.add_edge("verify", END)
+
+    builder.add_conditional_edges(
+        "verify",
+        route_after_verify,
+        {
+            "revise": "revise",
+            "end": END,
+        },
+    )
+
+    builder.add_edge("revise", "verify")
 
     return builder.compile()
 
-research_graph = build_research_graph(  
+
+research_graph = build_research_graph(
     SearchAgent(SearchService()),
     SummarizeAgent(LLMService()),
     WriteAgent(LLMService()),
-    VerifyAgent(LLMService())
+    VerifyAgent(LLMService()),
 )

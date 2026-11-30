@@ -41,13 +41,19 @@ class LLMService:
             response.status,
         )
 
+        usage = response.usage
+        if usage is not None:
+            input_details = getattr(usage, "input_tokens_details", None)
+            output_details = getattr(usage, "output_tokens_details", None)
 
-        print("---Input Tokens Details---")
-        print(response.usage.input_tokens)
-        print(response.usage.input_tokens_details)
-        print("---Output Tokens Details---")
-        print(response.usage.output_tokens)
-        print(response.usage.output_tokens_details)
+            logger.info(
+                "LLM usage: input_tokens=%s output_tokens=%s "
+                "cached_tokens=%s reasoning_tokens=%s",
+                usage.input_tokens,
+                usage.output_tokens,
+                getattr(input_details, "cached_tokens", None),
+                getattr(output_details, "reasoning_tokens", None),
+            )
 
         output_text = response.output_text
         if not output_text or not output_text.strip():
