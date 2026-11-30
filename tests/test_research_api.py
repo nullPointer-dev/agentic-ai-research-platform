@@ -1,0 +1,79 @@
+import pytest
+from fastapi.testclient import TestClient
+import openai
+import httpx
+from app.dependencies import get_research_graph
+from app.main import app
+from app.models.research import Draft, SearchResult, VerificationResult
+
+
+class FakeGraph:
+    def __init__(self):
+        self.received_state = None
+
+    async def ainvoke(self, state):
+        self.received_state = state
+        return {
+            "query": state.query,
+            "search_results": [
+                SearchResult(
+                    id="S1",
+                    title="Test",
+                    url="https://example.com",
+                    content="Test content",
+                    score=0.9,
+                    source_domain="example.com",
+                )
+            ],
+            "draft": Draft(text="CRISPR is a genome-editing tool. [S1]"),
+            "verification": VerificationResult(passed=True),
+            # note: no "revision_attempts" key, just like the real graph
+        }
+
+
+@pytest.fixture
+def api():
+    fake = FakeGraph()
+    app.dependency_overrides[get_research_graph] = lambda: fake
+    yield TestClient(app), fake
+    app.dependency_overrides.clear()
+
+
+def test_research_returns_report(api):
+    client, fake = api
+
+    response = client.post("/research", json={"query": "What is CRISPR?"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["report"] == "CRISPR is a genome-editing tool. [S1]"
+    assert body["verified"] is True
+    assert body["revision_attempts"] == 0
+    assert body["sources"][0]["id"] == "S1"
+    assert fake.received_state.query == "What is CRISPR?"
+
+
+def test_research_rejects_too_short_query(api):
+    client, _ = api
+
+    response = client.post("/research", json={"query": "hi"})
+
+    assert response.status_code == 422
+
+class FailingGraph:
+    async def ainvoke(self, state):
+        raise openai.APIConnectionError(
+            request=httpx.Request("POST", "https://openrouter.ai/api/v1/responses")
+        )
+
+
+def test_research_returns_502_when_llm_provider_fails():
+    app.dependency_overrides[get_research_graph] = lambda: FailingGraph()
+    try:
+        client = TestClient(app)
+        response = client.post("/research", json={"query": "What is CRISPR?"})
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 502
+    assert "openrouter" not in response.text.lower()

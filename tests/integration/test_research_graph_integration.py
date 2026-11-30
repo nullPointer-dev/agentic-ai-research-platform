@@ -1,6 +1,5 @@
 import pytest
-
-from app.graph.research import research_graph
+from app.dependencies import get_research_graph
 from app.models.research import (
     Draft,
     Summary,
@@ -18,6 +17,7 @@ logging.basicConfig(
 @pytest.mark.integration
 @pytest.mark.anyio
 async def test_complete_research_pipeline():
+    research_graph = get_research_graph()
     result = await research_graph.ainvoke(
         {
             "query": (

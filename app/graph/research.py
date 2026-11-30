@@ -4,9 +4,7 @@ from app.agents.search import SearchAgent
 from app.agents.summarize import SummarizeAgent
 from app.agents.verify import VerifyAgent
 from app.agents.write import WriteAgent
-from app.llm import LLMService
 from app.models.research import ResearchState
-from app.services.search import SearchService
 
 logger = logging.getLogger(__name__)
 
@@ -121,11 +119,3 @@ def build_research_graph(
     builder.add_edge("revise", "verify")
 
     return builder.compile()
-
-
-research_graph = build_research_graph(
-    SearchAgent(SearchService()),
-    SummarizeAgent(LLMService()),
-    WriteAgent(LLMService()),
-    VerifyAgent(LLMService()),
-)
