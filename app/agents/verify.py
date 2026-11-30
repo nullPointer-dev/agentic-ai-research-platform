@@ -1,6 +1,7 @@
 import json
 from app.llm import LLMService
 from app.models.research import ResearchState, VerificationResult
+from app.prompts import format_evidence
 
 class VerifyAgent:
     def __init__(self, llm_service: LLMService) -> None:
@@ -33,14 +34,7 @@ def build_verification_prompt(state: ResearchState) -> str:
     if state.draft is None:
         raise ValueError("Cannot verify a report without a draft")
 
-    evidence = "\n\n".join(
-        f"[{result.id}]\n"
-        f"Title: {result.title}\n"
-        f"Source: {result.source_domain}\n"
-        f"URL: {result.url}\n"
-        f"Content:\n{result.content}"
-        for result in state.search_results
-    )
+    evidence = format_evidence(state.search_results)
 
     return f"""
 You are the verification stage of a research pipeline.

@@ -1,7 +1,6 @@
-
 from app.llm import LLMService
 from app.models.research import Draft, ResearchState
-
+from app.prompts import format_evidence
 
 class WriteAgent:
     def __init__(self, llm_service: LLMService) -> None:
@@ -10,19 +9,7 @@ class WriteAgent:
     async def run(self, state: ResearchState) -> dict:
         if state.summary is None:
             raise ValueError("Cannot write a report without a summary")
-
-        evidence_sections = []
-
-        for result in state.search_results:
-            evidence_sections.append(
-                f"[{result.id}]\n"
-                f"Title: {result.title}\n"
-                f"Source: {result.source_domain}\n"
-                f"URL: {result.url}\n"
-                f"Content:\n{result.content}"
-            )
-
-        evidence = "\n\n".join(evidence_sections)
+        evidence = format_evidence(state.search_results)
 
         prompt = f"""
 You are the writing stage of a research pipeline.
@@ -82,17 +69,7 @@ Requirements:
         if state.verification is None:
             raise ValueError("Cannot revise without verification feedback")
 
-        evidence_sections = []
-        for result in state.search_results:
-            evidence_sections.append(
-                f"[{result.id}]\n"
-                f"Title: {result.title}\n"
-                f"Source: {result.source_domain}\n"
-                f"URL: {result.url}\n"
-                f"Content:\n{result.content}"
-            )
-
-        evidence = "\n\n".join(evidence_sections)
+        evidence = format_evidence(state.search_results)
 
         issues = "\n".join(
             f"- [{issue.category}] {issue.description} "
@@ -101,42 +78,42 @@ Requirements:
         )
 
         prompt = f"""
-    You are revising a research report after a verification failure.
+You are revising a research report after a verification failure.
 
-    Research question:
-    {state.query}
+Research question:
+{state.query}
 
-    Current draft:
-    {state.draft.text}
+Current draft:
+{state.draft.text}
 
-    Verification feedback:
-    {state.verification.feedback}
+Verification feedback:
+{state.verification.feedback}
 
-    Verification issues:
-    {issues}
+Verification issues:
+{issues}
 
-    Retrieved source evidence:
-    {evidence}
+Retrieved source evidence:
+{evidence}
 
-    Revise the report to address every verification issue.
+Revise the report to address every verification issue.
 
-    Requirements:
-    - Treat every verification issue as a mandatory correction.
-    - Address each issue individually; do not merely paraphrase the feedback.
-    - If a citation is incorrect, remove it or replace it with a source
-    that directly supports the claim.
-    - Remove unsupported claims rather than adding speculative explanations.
-    - Do not introduce new factual claims while correcting existing ones.
-    - Do not classify sources as peer-reviewed, industry reports, or other
-    categories unless the retrieved evidence supports that classification.
-    - Do not make broad claims about the completeness, scope, or quality
-    of the evidence unless directly supported.
-    - If the evidence does not establish a claim, omit it or state the
-    limitation narrowly and accurately.
-    - Use only source IDs present in the retrieved evidence.
-    - Retain useful, supported content from the original draft.
-    - Return only the revised report text.
-    """.strip()
+Requirements:
+- Treat every verification issue as a mandatory correction.
+- Address each issue individually; do not merely paraphrase the feedback.
+- If a citation is incorrect, remove it or replace it with a source
+that directly supports the claim.
+- Remove unsupported claims rather than adding speculative explanations.
+- Do not introduce new factual claims while correcting existing ones.
+- Do not classify sources as peer-reviewed, industry reports, or other
+categories unless the retrieved evidence supports that classification.
+- Do not make broad claims about the completeness, scope, or quality
+of the evidence unless directly supported.
+- If the evidence does not establish a claim, omit it or state the
+limitation narrowly and accurately.
+- Use only source IDs present in the retrieved evidence.
+- Retain useful, supported content from the original draft.
+- Return only the revised report text.
+""".strip()
 
         response = await self.llm_service.generate(prompt)
         revised_draft = Draft(text=response.strip())

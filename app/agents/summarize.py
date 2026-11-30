@@ -1,21 +1,7 @@
 import json
 from app.llm import LLMService
-from app.models.research import ResearchState, Summary, SearchResult
-
-
-def build_evidence(results: list[SearchResult]) -> str:
-    sections = []
-
-    for result in results:
-        sections.append(
-            f"[{result.id}]\n"
-            f"Title: {result.title}\n"
-            f"Source: {result.source_domain}\n"
-            f"URL: {result.url}\n"
-            f"Content:\n{result.content}"
-        )
-
-    return "\n\n".join(sections)
+from app.models.research import ResearchState, Summary
+from app.prompts import format_evidence
 
 
 class SummarizeAgent:
@@ -23,7 +9,7 @@ class SummarizeAgent:
         self.llm_service = llm_service
 
     async def run(self, state: ResearchState) -> dict:
-        evidence = build_evidence(state.search_results)
+        evidence = format_evidence(state.search_results)
 
         prompt = f"""
 You are the summarization stage of a research pipeline.
