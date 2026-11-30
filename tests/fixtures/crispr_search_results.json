@@ -1,0 +1,50 @@
+{
+  "query": "What is CRISPR-Cas9, how does it work, and what are its main applications?",
+  "search_results": [
+    {
+      "id": "S1",
+      "title": "What is CRISPR-Cas9 and how does it work? | INTEGRA",
+      "url": "https://www.integra-biosciences.com/united-states/en/blog/article/what-crispr-cas9-and-how-does-it-work",
+      "content": "##### Table of contents\n\n## What is CRISPR-Cas9?\n\n## CRISPR-Cas9\n\nCRISPR-Cas9 is a genome editing technology used to change parts of the genome by removing, adding, or altering sections of DNA. It uses a pre-designed RNA sequence to guide the Cas9 enzyme to the location where the genome needs to be altered. The Cas9 enzyme then cleaves the DNA strands, and the cell's natural repair mechanism joins the two ends together by removing, adding, or replacing certain sections. [...] The broadest range of applications for CRISPR-Cas9 can be found in the clinical field, as the technique has the potential to cure genetic diseases such as blood disorders, cancer, neurodegenerative diseases, and much more.20 Vertex Pharmaceuticals and CRISPR Therapeutics, for example, could submit a gene editing medicine based on CRISPR-Cas9 for approval in the US, the UK and Europe before the end of the year. Clinical trials of the therapy have been conducted with patients with sickle cell [...] ## How does CRISPR-Cas9 work?\n\nCRISPR-Cas9 has its origin in the immune system of bacteria and archaea. In the 1980s, it was discovered that the genome of E. coli contains DNA sequences known as clustered regularly interspaced short palindromic repeats, abbreviated to CRISPR. These repeating sequences of DNA nucleotides are the same when read from 5' to 3' on the plus and minus strands, and are separated by unique nucleotide combinations (Figure 1).1,2",
+      "score": 0.9055316,
+      "published_date": null,
+      "source_domain": "www.integra-biosciences.com"
+    },
+    {
+      "id": "S2",
+      "title": "What is CRISPR/Cas9?",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4975809",
+      "content": "Clustered regularly interspaced palindromic repeats (CRISPR)/Cas9 is a gene-editing technology causing a major upheaval in biomedical research. It makes it possible to correct errors in the genome and turn on or off genes in cells and organisms quickly, cheaply and with relative ease. It has a number of laboratory applications including rapid generation of cellular and animal models, functional genomic screens and live imaging of the cellular genome.1 It has already been demonstrated that it [...] ## Overview of CRISPR/Cas9\n\nCRISPR/Cas9 is a gene-editing technology which involves two essential components: a guide RNA to match a desired target gene, and Cas9 (CRISPR-associated protein 9)—an endonuclease which causes a double-stranded DNA break, allowing modifications to the genome (see figure 1). [...] ## Potential clinical uses\n\n### Correction of genetic disorders\n\nOne of the most exciting applications of CRISPR/Cas9 is its potential use to treat genetic disorders caused by single gene mutations. Examples of such diseases include cystic fibrosis (CF), Duchenne's muscular dystrophy (DMD) and haemoglobinopathies. The approach so far has currently only been validated in preclinical models, but there is hope it can soon be translated to clinical practice.",
+      "score": 0.90018827,
+      "published_date": null,
+      "source_domain": "pmc.ncbi.nlm.nih.gov"
+    },
+    {
+      "id": "S3",
+      "title": "What is CRISPR-Cas9? | How does CRISPR-Cas9 work?",
+      "url": "https://www.yourgenome.org/theme/what-is-crispr-cas9",
+      "content": "CRISPR-Cas9 has a lot of potential as a tool for treating a range of medical conditions that have a genetic component, including cancer, hepatitis B or even high cholesterol.\n Many of the proposed applications involve editing the genomes of somatic (non-reproductive) cells but there has been a lot of interest in and debate about the potential to edit germline (reproductive) cells. [...] CRISPR-Cas9 is a unique technology that enables geneticists and medical researchers to edit parts of the genome by removing, adding or altering sections of the DNA sequence.\n It is currently the simplest, most versatile and precise method of genetic manipulation and is therefore causing a buzz in the science world.\n\n## How does CRISPR-Cas9 work? [...] Image credit: Shutterstock\n\n      3d,Illustration,Of,The,Crispr-cas9,Genome,Editing,System\n\n### CRISPR-Cas9 is a genome editing tool that is creating a buzz in the science world. It is faster, cheaper and more accurate than previous techniques of editing DNA and has a wide range of potential applications.",
+      "score": 0.90018827,
+      "published_date": null,
+      "source_domain": "www.yourgenome.org"
+    },
+    {
+      "id": "S4",
+      "title": "What are genome editing and CRISPR-Cas9?: MedlinePlus Genetics",
+      "url": "https://medlineplus.gov/genetics/understanding/genomicresearch/genomeediting",
+      "content": "CRISPR-Cas9 was adapted from a naturally occurring genome editing system that bacteria use as an immune defense. When infected with viruses, bacteria capture small pieces of the viruses' DNA and insert them into their own DNA in a particular pattern to create segments known as CRISPR arrays. The CRISPR arrays allow the bacteria to \"remember\" the viruses (or closely related ones). If the viruses attack again, the bacteria produce RNA segments from the CRISPR arrays that recognize and attach to [...] Genome editing (also called gene editing) is a group of technologies that give scientists the ability to change an organism's DNA. These technologies allow genetic material to be added, removed, or altered at particular locations in the genome. Several approaches to genome editing have been developed. A well-known one is called CRISPR-Cas9, which is short for clustered regularly interspaced short palindromic repeats and CRISPR-associated protein 9. The CRISPR-Cas9 system has generated a lot of [...] Ethical concerns arise when genome editing, using technologies such as CRISPR-Cas9, is used to alter human genomes. Most of the changes introduced with genome editing are limited to somatic cells, which are cells other than egg and sperm cells (germline cells). These changes are isolated to only certain tissues and are not passed from one generation to the next. However, changes made to genes in egg or sperm cells or to the genes of an embryo could be passed to future generations. Germline cell",
+      "score": 0.8014549,
+      "published_date": null,
+      "source_domain": "medlineplus.gov"
+    },
+    {
+      "id": "S5",
+      "title": "What is CRISPR: Your Ultimate Guide | Synthego",
+      "url": "https://www.synthego.com/learn/crispr",
+      "content": "One of the most common applications of CRISPR is creating gene knockouts, where researchers intentionally disrupt a gene to study its function. This approach relies on the cell’s natural DNA repair process after CRISPR-Cas9 makes a double-strand break (DSB) in the target DNA.",
+      "score": 0.7734393,
+      "published_date": null,
+      "source_domain": "www.synthego.com"
+    }
+  ]
+}
