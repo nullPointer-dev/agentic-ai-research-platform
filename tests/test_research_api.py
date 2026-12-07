@@ -77,3 +77,31 @@ def test_research_returns_502_when_llm_provider_fails():
 
     assert response.status_code == 502
     assert "openrouter" not in response.text.lower()
+
+def test_research_exports_markdown(api):
+    client, _ = api
+
+    response = client.post("/research?format=markdown", json={"query": "What is CRISPR?"})
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/markdown")
+    assert "## Sources" in response.text
+
+
+def test_research_exports_pdf(api):
+    client, _ = api
+
+    response = client.post("/research?format=pdf", json={"query": "What is CRISPR?"})
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/pdf"
+    assert "attachment" in response.headers["content-disposition"]
+    assert response.content.startswith(b"%PDF-")
+
+
+def test_research_rejects_unknown_format(api):
+    client, _ = api
+
+    response = client.post("/research?format=docx", json={"query": "What is CRISPR?"})
+
+    assert response.status_code == 422

@@ -1,11 +1,18 @@
 import logging
-from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from typing import Literal
+
 import openai
-from app.models.research import ResearchState
-from app.models.requests import AskRequest, ResearchRequest, ResearchResponse
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
+
 from app.dependencies import get_llm_service, get_research_graph
+from app.exports import render_markdown, render_pdf
 from app.llm import LLMService
+from app.models.requests import AskRequest, ResearchRequest, ResearchResponse
+from app.models.research import ResearchState
+
+ExportFormat = Literal["json", "markdown", "pdf"]
 
 logger = logging.getLogger(__name__)
 app = FastAPI()
@@ -36,6 +43,7 @@ async def ask(request: AskRequest, llm: LLMService = Depends(get_llm_service)):
 @app.post("/research", response_model=ResearchResponse)
 async def research(
     request: ResearchRequest,
+    output_format: ExportFormat = Query("json", alias="format"),
     graph=Depends(get_research_graph),
 ):
     result = await graph.ainvoke(ResearchState(query=request.query))
@@ -47,7 +55,7 @@ async def research(
             detail="Research pipeline did not produce a report",
         )
 
-    return ResearchResponse(
+    report = ResearchResponse(
         query=state.query,
         report=state.draft.text,
         verified=state.verification.passed,
@@ -55,6 +63,22 @@ async def research(
         issues=state.verification.issues,
         sources=state.search_results,
     )
+
+    if output_format == "markdown":
+        return Response(
+            content=render_markdown(report),
+            media_type="text/markdown; charset=utf-8",
+        )
+
+    if output_format == "pdf":
+        pdf = await run_in_threadpool(render_pdf, report)
+        return Response(
+            content=pdf,
+            media_type="application/pdf",
+            headers={"Content-Disposition": 'attachment; filename="research-report.pdf"'},
+        )
+
+    return report
 
 @app.exception_handler(openai.APIError)
 async def handle_llm_provider_error(request: Request, exc: openai.APIError):
