@@ -10,9 +10,11 @@ from app.models.research import Draft, SearchResult, VerificationResult
 class FakeGraph:
     def __init__(self):
         self.received_state = None
+        self.received_config = None
 
-    async def ainvoke(self, state):
+    async def ainvoke(self, state, config=None):
         self.received_state = state
+        self.received_config = config
         return {
             "query": state.query,
             "search_results": [
@@ -51,6 +53,8 @@ def test_research_returns_report(api):
     assert body["revision_attempts"] == 0
     assert body["sources"][0]["id"] == "S1"
     assert fake.received_state.query == "What is CRISPR?"
+    assert fake.received_config["run_name"] == "research"
+    assert "api" in fake.received_config["tags"]
 
 
 def test_research_rejects_too_short_query(api):
@@ -61,7 +65,7 @@ def test_research_rejects_too_short_query(api):
     assert response.status_code == 422
 
 class FailingGraph:
-    async def ainvoke(self, state):
+    async def ainvoke(self, state, config=None):
         raise openai.APIConnectionError(
             request=httpx.Request("POST", "https://openrouter.ai/api/v1/responses")
         )

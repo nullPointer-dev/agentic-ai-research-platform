@@ -2,6 +2,7 @@ import os
 from typing import Any
 from dotenv import load_dotenv
 from openai import AsyncOpenAI
+from langsmith.wrappers import wrap_openai
 
 import logging
 logger = logging.getLogger(__name__)
@@ -11,9 +12,11 @@ load_dotenv()
 
 class LLMService:
     def __init__(self) -> None:
-        self.client = AsyncOpenAI(
+        self.client = wrap_openai(
+            AsyncOpenAI(
             api_key=os.environ["OPENROUTER_API_KEY"],
             base_url="https://openrouter.ai/api/v1",
+            )
         )
 
     async def generate(
@@ -66,7 +69,7 @@ class LLMService:
                 response.output,
             )
             raise RuntimeError(
-                "LLM returned no text output; inspect the preceding log."
+                f"LLM returned no text output: status={response.status} "
+                f"reason={getattr(response.incomplete_details, 'reason', None)}"
             )
-
         return output_text

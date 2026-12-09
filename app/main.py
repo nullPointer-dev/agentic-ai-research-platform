@@ -46,7 +46,14 @@ async def research(
     output_format: ExportFormat = Query("json", alias="format"),
     graph=Depends(get_research_graph),
 ):
-    result = await graph.ainvoke(ResearchState(query=request.query))
+    result = await graph.ainvoke(
+        ResearchState(query=request.query),
+        config={
+            "run_name": "research",
+            "tags": ["api"],
+            "metadata": {"output_format": output_format},
+        },
+    )
     state = ResearchState.model_validate(result)
 
     if state.draft is None or state.verification is None:
