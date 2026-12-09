@@ -1,3 +1,4 @@
+import openai
 import logging
 from langgraph.graph import END, START, StateGraph
 from app.agents.search import SearchAgent
@@ -5,10 +6,12 @@ from app.agents.summarize import SummarizeAgent
 from app.agents.verify import VerifyAgent
 from app.agents.write import WriteAgent
 from app.models.research import ResearchState
+from app.llm import LLMOutputError
 
 logger = logging.getLogger(__name__)
 
 MAX_REVISIONS = 2
+RECOVERABLE_LLM_ERRORS = (openai.APIError, LLMOutputError)
 
 
 def build_research_graph(
@@ -63,7 +66,15 @@ def build_research_graph(
             "Running revise node: attempt=%d",
             state.revision_attempts + 1,
         )
-        result = await write_agent.revise(state)
+        try:
+            result = await write_agent.revise(state)
+        except RECOVERABLE_LLM_ERRORS:
+            logger.exception(
+                "Revision failed; keeping the previous draft: attempt=%d",
+                state.revision_attempts + 1,
+            )
+            return {"revision_failed": True}
+
         logger.info("Revision completed")
         return result
 
@@ -97,6 +108,11 @@ def build_research_graph(
         )
         return "end"
 
+    def route_after_revise(state: ResearchState) -> str:
+        if state.revision_failed:
+            return "end"
+        return "verify"
+
     builder.add_node("search", search_node)
     builder.add_node("summarize", summarize_node)
     builder.add_node("write", write_node)
@@ -116,6 +132,13 @@ def build_research_graph(
         },
     )
 
-    builder.add_edge("revise", "verify")
+    builder.add_conditional_edges(
+        "revise",
+        route_after_revise,
+        {
+            "verify": "verify",
+            "end": END,
+        },
+    )
 
     return builder.compile()

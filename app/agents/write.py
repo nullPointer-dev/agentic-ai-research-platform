@@ -1,4 +1,4 @@
-from app.llm import LLMService
+from app.llm import LLMService, LLMOutputError
 from app.models.research import Draft, ResearchState
 from app.prompts import format_evidence
 
@@ -50,15 +50,15 @@ Requirements:
         draft = Draft(text=response.strip())
 
         if not draft.text:
-            raise ValueError("LLM returned an empty draft")
+            raise LLMOutputError("LLM returned an empty draft")
 
         if draft.text.lower() == "user safety: safe":
-            raise ValueError(
+            raise LLMOutputError(
                 "LLM returned a safety message instead of a draft"
             )
 
         if len(draft.text.split()) < 30:
-            raise ValueError("LLM returned an incomplete draft")
+            raise LLMOutputError("LLM returned an incomplete draft")
 
         return {"draft": draft}
 
@@ -119,13 +119,13 @@ limitation narrowly and accurately.
         revised_draft = Draft(text=response.strip())
 
         if not revised_draft.text:
-            raise ValueError("LLM returned an empty revised draft")
+            raise LLMOutputError("LLM returned an empty revised draft")
 
         if revised_draft.text.lower() == "user safety: safe":
-            raise ValueError("LLM returned a safety message instead of a revised draft")
+            raise LLMOutputError("LLM returned a safety message instead of a revised draft")
 
         if len(revised_draft.text.split()) < 30:
-            raise ValueError("LLM returned an incomplete revised draft")
+            raise LLMOutputError("LLM returned an incomplete revised draft")
 
         return {
             "draft": revised_draft,

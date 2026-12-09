@@ -8,7 +8,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.dependencies import get_llm_service, get_research_graph
 from app.exports import render_markdown, render_pdf
-from app.llm import LLMService
+from app.llm import LLMService, LLMOutputError
 from app.models.requests import AskRequest, ResearchRequest, ResearchResponse
 from app.models.research import ResearchState
 
@@ -61,7 +61,12 @@ async def research(
             status_code=500,
             detail="Research pipeline did not produce a report",
         )
-
+    warnings = []
+    if state.revision_failed:
+        warnings.append(
+            "A revision step failed, so this is the last draft that was produced. "
+            "It did not pass verification; see issues."
+        )
     report = ResearchResponse(
         query=state.query,
         report=state.draft.text,
@@ -69,6 +74,7 @@ async def research(
         revision_attempts=state.revision_attempts,
         issues=state.verification.issues,
         sources=state.search_results,
+        warnings=warnings,
     )
 
     if output_format == "markdown":
@@ -88,6 +94,7 @@ async def research(
     return report
 
 @app.exception_handler(openai.APIError)
+@app.exception_handler(LLMOutputError)
 async def handle_llm_provider_error(request: Request, exc: openai.APIError):
     logger.exception("LLM provider error on %s", request.url.path)
     return JSONResponse(

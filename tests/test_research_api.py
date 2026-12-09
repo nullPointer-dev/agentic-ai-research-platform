@@ -5,7 +5,7 @@ import httpx
 from app.dependencies import get_research_graph
 from app.main import app
 from app.models.research import Draft, SearchResult, VerificationResult
-
+from app.llm import LLMOutputError
 
 class FakeGraph:
     def __init__(self):
@@ -32,6 +32,12 @@ class FakeGraph:
             # note: no "revision_attempts" key, just like the real graph
         }
 
+class DegradedGraph(FakeGraph):
+    async def ainvoke(self, state, config=None):
+        result = await super().ainvoke(state, config)
+        result["verification"] = VerificationResult(passed=False, feedback="Fix citations.")
+        result["revision_failed"] = True
+        return result
 
 @pytest.fixture
 def api():
@@ -105,7 +111,34 @@ def test_research_exports_pdf(api):
 
 def test_research_rejects_unknown_format(api):
     client, _ = api
-
     response = client.post("/research?format=docx", json={"query": "What is CRISPR?"})
-
     assert response.status_code == 422
+
+def test_research_returns_last_draft_with_warning_when_revision_fails():
+    app.dependency_overrides[get_research_graph] = lambda: DegradedGraph()
+    try:
+        response = TestClient(app).post("/research", json={"query": "What is CRISPR?"})
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["verified"] is False
+    assert body["report"] == "CRISPR is a genome-editing tool. [S1]"
+    assert len(body["warnings"]) == 1
+
+
+class UnusableOutputGraph:
+    async def ainvoke(self, state, config=None):
+        raise LLMOutputError("LLM returned no text output: status=incomplete")
+
+
+def test_research_returns_502_when_llm_output_is_unusable():
+    app.dependency_overrides[get_research_graph] = lambda: UnusableOutputGraph()
+    try:
+        response = TestClient(app).post("/research", json={"query": "What is CRISPR?"})
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 502
+    assert "incomplete" not in response.text

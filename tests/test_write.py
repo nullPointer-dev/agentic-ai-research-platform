@@ -1,4 +1,4 @@
-
+from app.llm import LLMOutputError
 import pytest
 
 from app.agents.write import WriteAgent
@@ -126,7 +126,7 @@ async def test_write_agent_rejects_safety_message():
         ),
     )
 
-    with pytest.raises(ValueError, match="safety message"):
+    with pytest.raises(LLMOutputError, match="safety message"):
         await agent.run(state)
 
 
@@ -200,7 +200,7 @@ async def test_revise_requires_verification_result():
 async def test_revise_rejects_empty_response():
     agent = WriteAgent(FakeLLMService(""))
 
-    with pytest.raises(ValueError, match="empty revised draft"):
+    with pytest.raises(LLMOutputError, match="empty revised draft"):
         await agent.revise(make_revision_state())
 
 
@@ -208,5 +208,5 @@ async def test_revise_rejects_empty_response():
 async def test_revise_rejects_incomplete_response():
     agent = WriteAgent(FakeLLMService("CRISPR is useful."))
 
-    with pytest.raises(ValueError, match="incomplete revised draft"):
+    with pytest.raises(LLMOutputError, match="incomplete revised draft"):
         await agent.revise(make_revision_state())

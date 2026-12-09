@@ -14,3 +14,4 @@ class ResearchResponse(BaseModel):
     revision_attempts: int
     issues: list[VerificationIssue]
     sources: list[SearchResult]
+    warnings: list[str] = Field(default_factory=list)

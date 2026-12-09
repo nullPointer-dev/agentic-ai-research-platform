@@ -1,5 +1,5 @@
 import pytest
-
+from app.llm import LLMOutputError
 from app.agents.write import WriteAgent
 from app.models.research import Draft
 from app.agents.search import SearchAgent
@@ -142,3 +142,46 @@ async def test_research_graph_stops_after_two_revisions():
     assert result["revision_attempts"] == 2
     assert writer.revision_count == 2
     assert verifier.call_count == 3
+
+class FailingReviseWriteAgent(FakeWriteAgent):
+    async def revise(self, state: ResearchState) -> dict:
+        raise LLMOutputError("LLM returned no text output: status=incomplete")
+
+
+@pytest.mark.anyio
+async def test_research_graph_keeps_last_draft_when_revision_fails():
+    verifier = FakeVerifyAgent(fail_times=10)
+
+    graph = build_research_graph(
+        FakeSearchAgent(),
+        FakeSummarizeAgent(),
+        FailingReviseWriteAgent(),
+        verifier,
+    )
+
+    result = await graph.ainvoke(ResearchState(query="What is CRISPR?"))
+    state = ResearchState.model_validate(result)
+
+    assert state.revision_failed is True
+    assert state.draft.text == "CRISPR is a genome-editing technology. [S1]"
+    assert state.verification.passed is False
+    assert state.revision_attempts == 0
+    assert verifier.call_count == 1
+
+
+class BuggyReviseWriteAgent(FakeWriteAgent):
+    async def revise(self, state: ResearchState) -> dict:
+        raise ValueError("Cannot revise without an existing draft")
+
+
+@pytest.mark.anyio
+async def test_research_graph_does_not_hide_programming_errors():
+    graph = build_research_graph(
+        FakeSearchAgent(),
+        FakeSummarizeAgent(),
+        BuggyReviseWriteAgent(),
+        FakeVerifyAgent(fail_times=10),
+    )
+
+    with pytest.raises(ValueError, match="without an existing draft"):
+        await graph.ainvoke(ResearchState(query="What is CRISPR?"))

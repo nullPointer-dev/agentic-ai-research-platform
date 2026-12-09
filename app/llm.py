@@ -9,6 +9,8 @@ logger = logging.getLogger(__name__)
 
 load_dotenv()
 
+class LLMOutputError(Exception):
+    """The model responded, but its output is unusable."""
 
 class LLMService:
     def __init__(self) -> None:
@@ -68,7 +70,7 @@ class LLMService:
                 response.incomplete_details,
                 response.output,
             )
-            raise RuntimeError(
+            raise LLMOutputError(
                 f"LLM returned no text output: status={response.status} "
                 f"reason={getattr(response.incomplete_details, 'reason', None)}"
             )

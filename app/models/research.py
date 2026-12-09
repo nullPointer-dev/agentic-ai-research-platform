@@ -35,3 +35,4 @@ class ResearchState(BaseModel):
     draft: Draft | None = None
     verification: VerificationResult | None = None  
     revision_attempts: int = 0
+    revision_failed: bool = False
