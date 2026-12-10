@@ -10,7 +10,6 @@ dependencies = [
     "langsmith>=0.14.4",
     "markdown-it-py>=4.3.0",
     "openai>=3.24.0",
-    "pytest>=9.1.1",
     "python-dotenv>=1.2.3",
     "tavily-python>=0.8.4",
     "uvicorn[standard]>=0.52.4",
@@ -26,4 +25,9 @@ markers = [
 filterwarnings = [
     # LangSmith's own wrappers/__init__.py imports its deprecated shim (not our code)
     "ignore:langsmith.wrappers._openai_agents is deprecated:DeprecationWarning",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
 ]

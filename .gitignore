@@ -219,3 +219,4 @@ __marimo__/
 
 # Benchmark outputs
 benchmark_results/
+*.pdf
