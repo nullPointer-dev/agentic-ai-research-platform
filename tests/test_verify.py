@@ -1,6 +1,7 @@
 import pytest
 
 from app.agents.verify import VerifyAgent, build_verification_prompt
+from app.llm import LLMOutputError
 from app.models.research import (
     Draft,
     ResearchState,
@@ -122,5 +123,16 @@ async def test_verify_agent_rejects_invalid_source_id():
         draft=Draft(text="A claim. [S1]"),
     )
 
-    with pytest.raises(ValueError, match="invalid source ID"):
+    with pytest.raises(LLMOutputError, match="invalid source ID"):
+        await agent.run(state)
+
+@pytest.mark.anyio
+async def test_verify_agent_rejects_empty_json_object():
+    agent = VerifyAgent(FakeLLMService("{}"))
+    state = ResearchState(
+        query="What is CRISPR?",
+        draft=Draft(text="A claim. [S1]"),
+    )
+
+    with pytest.raises(LLMOutputError, match="does not match"):
         await agent.run(state)

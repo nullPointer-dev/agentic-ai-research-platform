@@ -2,20 +2,24 @@ import pytest
 from app.agents.summarize import SummarizeAgent
 from app.models.research import SearchResult, ResearchState
 from app.prompts import format_evidence
+from app.llm import LLMOutputError
+
+VALID_SUMMARY = """
+{
+    "text": "CRISPR is a genome-editing technology.",
+    "source_ids": ["S1", "S2"]
+}
+"""
+
 
 class FakeLLMService:
-    def __init__(self):
+    def __init__(self, response: str = VALID_SUMMARY):
+        self.response = response
         self.received_prompt = None
 
     async def generate(self, prompt: str, response_format=None) -> str:
         self.received_prompt = prompt
-
-        return """
-        {
-            "text": "CRISPR is a genome-editing technology.",
-            "source_ids": ["S1", "S2"]
-        }
-        """
+        return self.response
 
 @pytest.mark.anyio
 async def test_summarize_agent():
@@ -61,3 +65,11 @@ async def test_summarize_agent():
 
     assert "0.95" not in llm_service.received_prompt
     assert "0.87" not in llm_service.received_prompt
+
+@pytest.mark.anyio
+async def test_summarize_agent_rejects_empty_json_object():
+    agent = SummarizeAgent(FakeLLMService("{}"))
+    state = ResearchState(query="What is CRISPR?")
+
+    with pytest.raises(LLMOutputError, match="does not match Summary"):
+        await agent.run(state)

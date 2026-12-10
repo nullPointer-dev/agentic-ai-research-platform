@@ -1,5 +1,8 @@
 import json
-from app.llm import LLMService
+
+from pydantic import ValidationError
+
+from app.llm import LLMService, LLMOutputError
 from app.models.research import ResearchState, Summary
 from app.prompts import format_evidence
 
@@ -41,12 +44,11 @@ Return ONLY valid JSON in this exact format:
         )
         try:
             data = json.loads(response)
-        except json.JSONDecodeError as exc:
-            raise ValueError(
-                "Summarization model returned invalid JSON. "
-                f"Response: {response[:200]!r}"
+            summary = Summary.model_validate(data)
+        except (json.JSONDecodeError, ValidationError) as exc:
+            raise LLMOutputError(
+                "Summarizer returned JSON that does not match Summary"
             ) from exc
-        summary = Summary.model_validate(data)
 
         valid_source_ids = {
             result.id
@@ -54,6 +56,6 @@ Return ONLY valid JSON in this exact format:
         }
 
         if not set(summary.source_ids).issubset(valid_source_ids):
-            raise ValueError("Summary contains an invalid source ID")
+            raise LLMOutputError("Summary contains an invalid source ID")
         
         return {"summary": summary}

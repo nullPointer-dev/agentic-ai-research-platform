@@ -1,5 +1,6 @@
 import json
-from app.llm import LLMService
+from pydantic import ValidationError
+from app.llm import LLMService, LLMOutputError
 from app.models.research import ResearchState, VerificationResult
 from app.prompts import format_evidence
 
@@ -13,17 +14,20 @@ class VerifyAgent:
             prompt,
             response_format={"type": "json_object"},
         )
-
-        data = json.loads(response)
-        verification = VerificationResult.model_validate(data)
-
+        try:
+            data = json.loads(response)
+            verification = VerificationResult.model_validate(data)
+        except (json.JSONDecodeError, ValidationError) as exc:
+            raise LLMOutputError(
+                f"Verifier returned JSON that does not match VerificationResult."
+            ) from exc
         valid_source_ids = {
             result.id for result in state.search_results
         }
 
         for issue in verification.issues:
             if not set(issue.source_ids).issubset(valid_source_ids):
-                raise ValueError(
+                raise LLMOutputError(
                     "Verification contains an invalid source ID"
                 )
 
