@@ -55,3 +55,19 @@ def test_render_pdf_survives_injected_image():
     pdf = render_pdf(make_report(text="![x](http://169.254.169.254/latest/meta-data/)"))
 
     assert pdf.startswith(b"%PDF-")
+
+def test_render_html_supports_markdown_tables():
+    report = ResearchResponse(
+        query="Compare A and B",
+        report="| Metric | A | B |\n|---|---|---|\n| Speed | Fast | Slow |",
+        verified=True,
+        revision_attempts=0,
+        issues=[],
+        sources=[],
+    )
+
+    html = render_html(report)
+
+    assert "<table>" in html
+    assert "<th>Metric</th>" in html
+    assert "| Metric |" not in html

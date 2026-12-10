@@ -4,7 +4,7 @@ from weasyprint.urls import URLFetcher
 
 from app.models.requests import ResearchResponse
 
-_markdown = MarkdownIt("commonmark", {"html": False})
+_markdown = MarkdownIt("commonmark", {"html": False}).enable("table")
 
 PDF_STYLES = """
 @page { size: A4; margin: 2cm; }
@@ -13,6 +13,12 @@ h1 { font-size: 20pt; margin-bottom: 0.5em; }
 h2 { font-size: 14pt; margin-top: 1.5em; }
 blockquote { border-left: 3px solid #c0392b; margin: 1em 0; padding-left: 1em; color: #c0392b; }
 a { color: #1a56db; word-break: break-all; }
+table { width: 100%; border-collapse: collapse; margin: 1.5em 0; font-size: 10pt; page-break-inside: auto; }
+tr { page-break-inside: avoid; page-break-after: auto; }
+thead { display: table-header-group; }
+th, td { border: 1px solid #d1d5db; padding: 8px 10px; text-align: left; }
+th { background-color: #f3f4f6; font-weight: bold; color: #111; }
+tr:nth-child(even) td { background-color: #f9fafb; }
 """
 
 
